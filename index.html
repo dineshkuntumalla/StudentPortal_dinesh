@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCF Student Registration</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        /* --- Dynamic Theme Variables --- */
+        :root {
+            --primary: #00f2fe;
+            --accent: #4facfe;
+            --error: #ff4757;
+            --glass: rgba(255, 255, 255, 0.05);
+            --bg-dark: #0a0a0b;
+            --card-bg: rgba(20, 20, 25, 0.8);
+            --text-main: white;
+            --text-dim: #aaa;
+            --input-bg: rgba(255, 255, 255, 0.1);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --summary-val: #ddd;
+        }
+
+        [data-theme="light"] {
+            --bg-dark: #f0f2f5;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --text-main: #1a1a1c;
+            --text-dim: #555;
+            --input-bg: rgba(0, 0, 0, 0.05);
+            --border-color: rgba(0, 0, 0, 0.1);
+            --summary-val: #333;
+            --primary: #0072ff;
+            --accent: #00c6ff;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-dark);
+            background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), 
+                             url('https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&q=80&w=2000');
+            background-size: cover;
+            background-attachment: fixed;
+            color: var(--text-main);
+            overflow-x: hidden;
+            cursor: crosshair;
+            transition: background 0.5s ease;
+        }
+
+        /* --- LIVE CLOCK STYLES --- */
+        .live-clock-container {
+            position: fixed;
+            top: 25px;
+            left: 25px;
+            z-index: 2000;
+            font-family: 'Orbitron', sans-serif;
+            pointer-events: none;
+            border-left: 3px solid var(--primary);
+            padding-left: 15px;
+            background: linear-gradient(90deg, rgba(0, 242, 254, 0.1), transparent);
+            animation: clockGlow 2s infinite alternate ease-in-out;
+        }
+        #clock-time {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-shadow: 0 0 10px var(--primary);
+            letter-spacing: 2px;
+            line-height: 1;
+        }
+        #clock-date {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        /* --- VERTICAL STEPPER STYLES --- */
+        .step-indicator-sidebar {
+            position: fixed;
+            left: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        .step-node {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            opacity: 0.3;
+            transition: 0.5s;
+        }
+        .step-node.active {
+            opacity: 1;
+        }
+        .step-circle {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+            position: relative;
+        }
+        .step-node.active .step-circle {
+            transform: scale(1.5);
+            box-shadow: 0 0 20px var(--primary);
+        }
+        .step-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+        .step-indicator-sidebar::before {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 5px;
+            bottom: 5px;
+            width: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: -1;
+        }
+
+        /* --- ENHANCED ERROR TOAST --- */
+        #error-toast {
+            position: fixed;
+            bottom: -150px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 71, 87, 0.95);
+            backdrop-filter: blur(15px);
+            border: 2px solid white;
+            color: white;
+            padding: 20px 40px;
+            border-radius: 15px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            z-index: 5000;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 15px 40px rgba(255, 71, 87, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            text-transform: uppercase;
+        }
+        #error-toast.show { 
+            bottom: 40px; 
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* --- ENHANCED INLINE ERROR MESSAGE --- */
+        .error-msg { 
+            color: var(--error); 
+            font-size: 0.95rem; 
+            margin-top: 8px; 
+            display: none; 
+            font-weight: 800; 
+            text-transform: uppercase;
+            text-shadow: 0 0 5px rgba(255, 71, 87, 0.2);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(-50%); }
+            25% { transform: translateX(-52%); }
+            75% { transform: translateX(-48%); }
+        }
+
+        /* --- REST OF THE STYLES --- */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover, 
+        input:-webkit-autofill:focus,
+        input:-webkit-autofill:active {
+            transition: background-color 5000s ease-in-out 0s;
+            -webkit-text-fill-color: var(--text-main) !important;
+            -webkit-box-shadow: 0 0 0px 1000px var(--input-bg) inset !important;
+        }
+
+        input, select, textarea {
+            width: 100%; padding: 12px; 
+            background-color: var(--input-bg) !important; 
+            border: 1px solid var(--border-color); 
+            color: var(--text-main) !important; 
+            border-radius: 12px;
+            outline: none; box-sizing: border-box; transition: 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus { 
+            border-color: var(--primary); 
+            background-color: var(--input-bg) !important;
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.2);
+        }
+
+        .theme-toggle {
+            position: fixed; top: 20px; right: 20px; z-index: 2000;
+            background: var(--card-bg); border: 1px solid var(--primary);
+            color: var(--primary); padding: 10px 15px; border-radius: 50px;
+            cursor: pointer; font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem; box-shadow: 0 0 10px var(--primary);
+        }
+
+        #custom-cursor {
+            width: 20px; height: 20px; border: 2px solid var(--primary);
+            border-radius: 50%; position: fixed; pointer-events: none;
+            z-index: 9999; transition: transform 0.1s ease-out, opacity 0.3s ease-in-out;
+            transform: translate(-50%, -50%); box-shadow: 0 0 15px var(--primary); opacity: 0;
+        }
+
+        .cursor-click { transform: translate(-50%, -50%) scale(1.5) !important; background: rgba(0, 242, 254, 0.2); }
+
+        #welcome-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #0a0a0b; z-index: 3000; display: flex;
+            flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 1s ease, visibility 1s;
+        }
+        .welcome-text {
+            font-family: 'Orbitron', sans-serif; font-size: 2.5rem; color: #00f2fe;
+            text-align: center; animation: glow 2s infinite alternate;
+        }
+
+        .glass-card {
+            background: var(--card-bg); backdrop-filter: blur(25px);
+            border: 1px solid var(--border-color); padding: 40px;
+            border-radius: 30px; width: 100%; max-width: 480px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4); position: relative;
+        }
+
+        .step-content { display: none; }
+        .step-content.active { display: block; animation: fadeIn 0.6s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 { font-family: 'Orbitron', sans-serif; color: var(--primary); margin-bottom: 25px; text-transform: uppercase; font-size: 1.2rem; }
+        label { display: block; margin-bottom: 8px; font-size: 0.85rem; color: var(--text-dim); }
+        
+        select option { background-color: var(--bg-dark); color: var(--text-main); }
+        .palette { display: flex; gap: 12px; margin-top: 10px; }
+        .color-box { width: 38px; height: 38px; border-radius: 10px; cursor: pointer; border: 2px solid transparent; transition: 0.3s; }
+        .color-box.selected { border-color: var(--text-main); transform: scale(1.15); box-shadow: 0 0 15px var(--primary); }
+
+        .btn {
+            width: 100%; padding: 16px; background: linear-gradient(45deg, var(--accent), var(--primary));
+            border: none; color: #000; font-weight: 700; border-radius: 12px;
+            cursor: pointer; transition: 0.3s; text-transform: uppercase; margin-top: 15px;
+        }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0, 242, 254, 0.4); }
+
+        .res-line { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+        .res-key { color: var(--primary); font-weight: 600; font-size: 0.9rem; }
+        .res-val { color: var(--summary-val); text-align: right; }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <div class="live-clock-container">
+        <div id="clock-time">00:00:00</div>
+        <div id="clock-date">LOADING...</div>
+    </div>
+
+    <div id="error-toast">
+        <span>⚠️</span> <span id="toast-msg">Required fields missing!</span>
+    </div>
+
+    <div class="step-indicator-sidebar">
+        <div class="step-node active" id="node1">
+            <div class="step-circle"></div>
+            <div class="step-label">Personal</div>
+        </div>
+        <div class="step-node" id="node2">
+            <div class="step-circle"></div>
+            <div class="step-label">Academic</div>
+        </div>
+        <div class="step-node" id="node3">
+            <div class="step-circle"></div>
+            <div class="step-label">Finish</div>
+        </div>
+    </div>
+
+    <div id="custom-cursor"></div>
+    
+    <button class="theme-toggle" onclick="toggleTheme()">SWITCH THEME</button>
+
+    <div id="welcome-overlay">
+        <div class="welcome-text">Welcome to GCF<br>Student Registration Form</div>
+        <p style="color: #666; margin-top: 20px;">Initializing Secure Environment...</p>
+    </div>
+
+    <div class="glass-card">
+        <form id="regForm">
+            <div class="step-content active" id="page1">
+                <h2>Step 01: Personal Info</h2>
+                <div class="input-group">
+                    <label>First Name</label>
+                    <input type="text" id="fname" placeholder="Enter first name" required>
+                </div>
+                <div class="input-group">
+                    <label>Last Name</label>
+                    <input type="text" id="lname" placeholder="Enter last name" required>
+                </div>
+                <div class="input-group">
+                    <label>Age (16 - 60)</label>
+                    <input type="number" id="age" placeholder="Digits only" required>
+                    <div id="ageError" class="error-msg">⚠️ Age is not valid! (Must be 16-60)</div>
+                </div>
+                <div class="input-group">
+                    <label>Email ID</label>
+                    <input type="email" id="email" placeholder="student@gcf.edu" required>
+                </div>
+                <button type="button" class="btn" onclick="navStep(2)">Next: Academic Details</button>
+            </div>
+
+            <div class="step-content" id="page2">
+                <h2>Step 02: Academic Info</h2>
+                <div class="input-group">
+                    <label>B.Tech Course</label>
+                    <select id="course">
+                        <option value="" disabled selected>Select your course</option>
+                        <option>Computer Science & Engineering</option>
+                        <option>Information Technology</option>
+                        <option>Electronics & Communication</option>
+                        <option>Mechanical Engineering</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Year Selection</label>
+                    <select id="year">
+                        <option value="" disabled selected>Select year</option>
+                        <option>1st Year</option>
+                        <option>2nd Year</option>
+                        <option>3rd Year</option>
+                        <option>4th Year</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Roll Number (10 Characters)</label>
+                    <input type="text" id="rollno" maxlength="10" placeholder="Enter 10-char ID" required>
+                    <div id="rollError" class="error-msg">⚠️ Rollno is not valid! (Exactly 10 chars)</div>
+                </div>
+                <div class="input-group">
+                    <label>Favorite Color</label>
+                    <div class="palette">
+                        <div class="color-box selected" style="background: #ff4757" onclick="pickColor('#ff4757', this)"></div>
+                        <div class="color-box" style="background: #2ed573" onclick="pickColor('#2ed573', this)"></div>
+                        <div class="color-box" style="background: #1e90ff" onclick="pickColor('#1e90ff', this)"></div>
+                        <div class="color-box" style="background: #ffa502" onclick="pickColor('#ffa502', this)"></div>
+                    </div>
+                    <input type="hidden" id="favColor" value="#ff4757">
+                </div>
+                <div class="input-group">
+                    <label>Skills</label>
+                    <textarea id="skills" rows="2" placeholder="List your technical skills..."></textarea>
+                </div>
+                <div class="input-group">
+                    <label>Registration Date</label>
+                    <input type="date" id="regDate" required>
+                </div>
+                <button type="button" class="btn" onclick="submitData()">Final Submit</button>
+            </div>
+
+            <div class="step-content" id="page3">
+                <h2 style="color: #2ed573;">Registration Complete</h2>
+                <div id="summaryDisplay"></div>
+                <button type="button" class="btn" style="background: #333; color: #fff;" onclick="location.reload()">Start New Form</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // LIVE CLOCK SCRIPT
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-GB', { hour12: false });
+            const dateString = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            
+            document.getElementById('clock-time').textContent = timeString;
+            document.getElementById('clock-date').textContent = dateString;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // TOAST NOTIFICATION LOGIC
+        function showToast(message) {
+            const toast = document.getElementById('error-toast');
+            document.getElementById('toast-msg').innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => { toast.classList.remove('show'); }, 3000);
+        }
+
+        // BLAST STARS (CONFETTI)
+        function blastStars() {
+            var defaults = { spread: 360, ticks: 50, gravity: 0, decay: 0.94, startVelocity: 30, shapes: ['star'], colors: ['FFE400', 'FFBD00', 'E89400', 'FFCA6C', 'FDFFB8'] };
+            function shoot() {
+                confetti({ ...defaults, particleCount: 40, scalar: 1.2, shapes: ['star'] });
+                confetti({ ...defaults, particleCount: 10, scalar: 0.75, shapes: ['circle'] });
+            }
+            setTimeout(shoot, 0);
+            setTimeout(shoot, 100);
+            setTimeout(shoot, 200);
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const currentTheme = body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            body.setAttribute('data-theme', newTheme);
+        }
+
+        const cursor = document.getElementById('custom-cursor');
+        window.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+            cursor.style.opacity = '1';
+        });
+        window.addEventListener('mousedown', () => cursor.classList.add('cursor-click'));
+        window.addEventListener('mouseup', () => cursor.classList.remove('cursor-click'));
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const overlay = document.getElementById('welcome-overlay');
+                overlay.style.opacity = '0';
+                setTimeout(() => overlay.style.visibility = 'hidden', 1000);
+            }, 2500);
+        });
+
+        const ageIn = document.getElementById('age');
+        const rollIn = document.getElementById('rollno');
+        const ageErr = document.getElementById('ageError');
+        const rollErr = document.getElementById('rollError');
+
+        ageIn.addEventListener('input', () => {
+            const val = parseInt(ageIn.value);
+            ageErr.style.display = (val < 16 || val > 60 || isNaN(val)) ? 'block' : 'none';
+        });
+
+        rollIn.addEventListener('input', () => {
+            rollErr.style.display = (rollIn.value.length !== 10) ? 'block' : 'none';
+        });
+
+        function navStep(step) {
+            if(step === 2) {
+                if(!document.getElementById('fname').value || !document.getElementById('lname').value || !document.getElementById('email').value || ageErr.style.display === 'block') {
+                    showToast("Please fill all personal info correctly!");
+                    return;
+                }
+            }
+            
+            document.querySelectorAll('.step-content').forEach(s => s.classList.remove('active'));
+            document.getElementById('page' + step).classList.add('active');
+
+            document.querySelectorAll('.step-node').forEach(n => n.classList.remove('active'));
+            document.getElementById('node' + step).classList.add('active');
+        }
+
+        function pickColor(color, el) {
+            document.getElementById('favColor').value = color;
+            document.querySelectorAll('.color-box').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        function submitData() {
+            const isMissing = !document.getElementById('rollno').value || !document.getElementById('regDate').value || !document.getElementById('course').value;
+            
+            if(rollErr.style.display === 'block' || isMissing) {
+                showToast("Academic details are incomplete or invalid!");
+                return;
+            }
+
+            const results = {
+                "Full Name": document.getElementById('fname').value + " " + document.getElementById('lname').value,
+                "Age": document.getElementById('age').value,
+                "Email": document.getElementById('email').value,
+                "Course": document.getElementById('course').value,
+                "Year": document.getElementById('year').value,
+                "Roll No": document.getElementById('rollno').value,
+                "Skills": document.getElementById('skills').value || "None",
+                "Date": document.getElementById('regDate').value
+            };
+
+            let out = "";
+            for (const [key, val] of Object.entries(results)) {
+                out += `<div class="res-line"><span class="res-key">${key}:</span><span class="res-val">${val}</span></div>`;
+            }
+
+            document.getElementById('summaryDisplay').innerHTML = out;
+            
+            // Celebration Trigger
+            blastStars();
+            navStep(3);
+        }
+    </script>
+</body>
+</html>
